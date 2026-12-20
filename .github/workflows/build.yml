@@ -1,0 +1,68 @@
+name: Build and Deploy Web Flasher
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 core and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls \
+            https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "Adafruit GFX Library" \
+            "Adafruit ST7735 and ST7789 Library" \
+            "U8g2_for_Adafruit_GFX"
+
+      - name: Compile firmware (huge_app for BLE + Cyrillic font)
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32:PartitionScheme=huge_app \
+            --output-dir build \
+            NavPager
+
+      - name: Prepare merged binary and site
+        run: |
+          mkdir -p site
+          if [ -f build/NavPager.ino.merged.bin ]; then
+            cp build/NavPager.ino.merged.bin site/firmware-merged.bin
+          else
+            pip install "esptool<5"
+            BOOT_APP0=$(find "$HOME/.arduino15/packages/esp32" -name "boot_app0.bin" | head -n 1)
+            python3 -m esptool --chip esp32 merge_bin \
+              -o site/firmware-merged.bin \
+              --flash_mode dio --flash_freq 80m --flash_size 4MB \
+              0x1000 build/NavPager.ino.bootloader.bin \
+              0x8000 build/NavPager.ino.partitions.bin \
+              0xe000 "$BOOT_APP0" \
+              0x10000 build/NavPager.ino.bin
+          fi
+          cp web/index.html web/manifest.json site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
