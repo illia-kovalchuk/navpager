@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NavPager — Веб-прошивка</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #121212;
+      color: #f1f1f1;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      max-width: 440px;
+      background: #1e1e1e;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #333;
+    }
+    button {
+      background: #2f81f7;
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>NavPager (TTGO T-Display 1.14")</h2>
+    <p>Підключи плату по USB-C, натисни кнопку нижче та обери COM/tty-порт.</p>
+    <esp-web-install-button manifest="./manifest.json">
+      <button slot="activate">Встановити прошивку</button>
+      <span slot="unsupported">Потрібен Chrome або Edge із підтримкою Web Serial.</span>
+      <span slot="not-allowed">Відкрий сторінку через HTTPS (GitHub Pages).</span>
+    </esp-web-install-button>
+  </div>
+</body>
+</html>
